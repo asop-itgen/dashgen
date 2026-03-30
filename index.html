@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso Seguro | Seguimiento Golive GSYS CJS-ASP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@500;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .bg-war-room {
+            background: radial-gradient(circle at top right, #1e293b, #0f172a);
+        }
+
+        .critical-pulse {
+            animation: pulse-red 2s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        .blocked-pattern {
+            background-image: repeating-linear-gradient(45deg, #451a1a 0, #451a1a 10px, #2d0a0a 10px, #2d0a0a 20px);
+            border: 2px solid #ef4444;
+        }
+
+        .kpi-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.3s ease;
+        }
+
+        .kpi-card:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            background: rgba(30, 41, 59, 0.8);
+        }
+
+        .spinning {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .tab-active {
+            border-bottom: 3px solid #3b82f6;
+            color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .search-input, .login-input {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .search-input:focus, .login-input:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+
+        #dashboard-content { display: none; }
+    </style>
+</head>
+<body class="bg-war-room min-h-screen">
+
+    <!-- Pantalla de Login -->
+    <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950">
+        <div class="w-full max-w-md p-8 kpi-card rounded-3xl shadow-2xl">
+            <div class="flex flex-col items-center mb-8">
+                <div class="w-16 h-16 mb-4 flex items-center justify-center bg-blue-600 rounded-2xl shadow-lg shadow-blue-900/40">
+                    <i class="fas fa-shield-alt text-2xl text-white"></i>
+                </div>
+                <h2 class="text-2xl font-black tracking-tight text-white uppercase italic">Golive GSYS CJS-ASP</h2>
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-widest mt-1">Acceso Restringido - Seguimiento</p>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[10px] font-black text-slate-500 uppercase mb-1 ml-1">Identificador</label>
+                    <input type="text" id="username" class="login-input w-full px-4 py-3 rounded-xl text-sm" placeholder="Usuario">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-slate-500 uppercase mb-1 ml-1">Clave de Seguridad</label>
+                    <input type="password" id="password" class="login-input w-full px-4 py-3 rounded-xl text-sm" placeholder="••••••••">
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-black uppercase text-xs py-4 rounded-xl transition-all shadow-lg shadow-blue-900/20 active:scale-[0.98]">
+                    Validar Acceso
+                </button>
+                <p id="login-error" class="text-center text-[10px] text-red-500 font-bold uppercase hidden">Credenciales inválidas. Acceso denegado.</p>
+            </div>
+            
+            <div class="mt-8 pt-6 border-t border-slate-800 text-center">
+                <p class="text-[9px] text-slate-600 font-bold uppercase tracking-tighter">Este sistema monitorea el acceso y registra la actividad de consulta.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Content (Oculto por defecto) -->
+    <div id="dashboard-content" class="p-4">
+        <!-- Header / KPIs Globales -->
+        <header class="grid grid-cols-12 gap-4 mb-6">
+            <div class="col-span-12 lg:col-span-4 kpi-card rounded-2xl p-5 flex flex-col justify-center shadow-2xl">
+                <div class="flex justify-between items-start mb-1">
+                    <h1 class="text-slate-400 font-bold uppercase tracking-[0.2em] text-[10px]">Seguimiento GoLive</h1>
+                    <button onclick="handleLogout()" class="text-slate-500 hover:text-red-400 transition-colors">
+                        <i class="fas fa-sign-out-alt text-xs"></i>
+                    </button>
+                </div>
+                <div id="real-time-clock" class="text-4xl lg:text-5xl font-black font-mono text-white tracking-tighter leading-none">00:00:00</div>
+                <div id="real-time-date" class="text-xs text-slate-400 mt-2 uppercase font-semibold flex items-center gap-2">
+                    <i class="far fa-calendar-alt text-blue-500"></i> <span id="date-text">Cargando fecha...</span>
+                </div>
+            </div>
+
+            <div class="col-span-6 lg:col-span-2 kpi-card rounded-2xl p-4 flex flex-col items-center justify-center">
+                <h2 class="text-slate-400 font-bold uppercase text-[10px] mb-3">Avance Total</h2>
+                <div class="relative h-20 w-20">
+                    <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                        <circle class="text-slate-800" stroke-width="3" stroke="currentColor" fill="none" cx="18" cy="18" r="16" />
+                        <circle id="global-progress-circle" class="text-blue-500 transition-all duration-1000" stroke-width="3" stroke-dasharray="0, 100" stroke-linecap="round" stroke="currentColor" fill="none" cx="18" cy="18" r="16" />
+                    </svg>
+                    <div id="global-progress-text" class="absolute inset-0 flex items-center justify-center font-black text-xl">0%</div>
+                </div>
+                <p id="isg-value" class="text-[10px] mt-2 text-blue-300 font-mono font-bold">SALUD: --%</p>
+            </div>
+
+            <div class="col-span-6 lg:col-span-3 grid grid-rows-2 gap-2">
+                <div class="kpi-card rounded-xl px-4 py-2 border-l-4 border-amber-500 flex items-center justify-between">
+                    <div>
+                        <span class="text-amber-500 text-[10px] font-black uppercase block">Alertas</span>
+                        <span id="count-alert" class="text-2xl font-black text-white">0</span>
+                    </div>
+                    <i class="fas fa-exclamation-triangle text-amber-500/30 text-2xl"></i>
+                </div>
+                <div class="kpi-card rounded-xl px-4 py-2 border-l-4 border-red-600 flex items-center justify-between">
+                    <div>
+                        <span class="text-red-500 text-[10px] font-black uppercase block">Críticos</span>
+                        <span id="count-critical" class="text-2xl font-black text-white">0</span>
+                    </div>
+                    <i class="fas fa-skull-crossbones text-red-500/30 text-2xl"></i>
+                </div>
+            </div>
+
+            <div class="col-span-12 lg:col-span-3 kpi-card rounded-2xl p-5 flex flex-col justify-center">
+                <div class="flex justify-between items-center mb-3">
+                    <div class="flex flex-col">
+                        <span class="text-slate-400 text-[10px] font-bold uppercase mb-1">Fin Estimado</span>
+                        <span id="projected-end-time" class="text-xl font-black font-mono text-white tracking-tighter">--:--</span>
+                    </div>
+                    <div class="text-right flex flex-col">
+                        <span class="text-slate-400 text-[10px] font-bold uppercase mb-1">Restante</span>
+                        <span id="remaining-time" class="text-xl font-black font-mono text-emerald-400 tracking-tighter">--h --m</span>
+                    </div>
+                </div>
+                <div id="resources-marquee-container" class="bg-black/40 rounded-lg p-2 overflow-hidden">
+                    <div class="flex items-center gap-2">
+                        <span class="flex-shrink-0 text-[8px] bg-red-600 px-1.5 py-0.5 rounded font-black uppercase text-white tracking-tighter">Status RRHH</span>
+                        <div class="overflow-hidden relative w-full h-4">
+                            <span id="resources-marquee" class="absolute whitespace-nowrap text-[10px] text-slate-300 font-medium">Sincronizando recursos...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6 px-2">
+                <div class="flex p-1 bg-slate-900/50 rounded-xl border border-slate-700/50">
+                    <button onclick="switchTab('activas')" id="tab-activas" class="px-5 py-2 text-[10px] font-black uppercase tracking-widest transition-all rounded-lg tab-active">
+                        <i class="fas fa-bolt mr-2"></i> Activas (<span id="badge-activas">0</span>)
+                    </button>
+                    <button onclick="switchTab('finalizadas')" id="tab-finalizadas" class="px-5 py-2 text-[10px] font-black uppercase tracking-widest transition-all rounded-lg text-slate-500 hover:text-slate-300">
+                        <i class="fas fa-check-double mr-2"></i> Finalizadas (<span id="badge-finalizadas">0</span>)
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-3 flex-grow lg:flex-grow-0">
+                    <div class="relative flex-grow">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                        <input type="text" id="task-search" oninput="filterLocalTasks()" placeholder="Buscar por tarea o responsable..." class="search-input w-full lg:w-80 pl-9 pr-4 py-2 rounded-xl text-xs text-white">
+                    </div>
+                    <button onclick="fetchGoLiveCSV()" id="update-btn" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-blue-900/40">
+                        <i class="fas fa-sync-alt" id="update-icon"></i> Sincronizar
+                    </button>
+                </div>
+            </div>
+
+            <section class="w-full">
+                <div class="kpi-card rounded-2xl overflow-hidden shadow-2xl">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-800/80 text-[10px] uppercase font-black text-slate-400">
+                                <tr>
+                                    <th class="p-5 w-16 text-center border-r border-slate-700/30">ID</th>
+                                    <th class="p-5">Información de la Tarea / Responsables</th>
+                                    <th class="p-5 w-44">Programación (Inicio - Fin)</th>
+                                    <th class="p-5 w-24 text-center border-l border-r border-slate-700/30">DUR.</th>
+                                    <th class="p-5 w-32 text-center">Estado</th>
+                                    <th class="p-5 w-60">Progreso / Desviación</th>
+                                </tr>
+                            </thead>
+                            <tbody id="active-tasks-body" class="text-sm">
+                                <tr><td colspan="6" class="p-24 text-center">Iniciando monitor técnico...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="mt-4 px-4 py-2 bg-slate-900/30 rounded-lg flex justify-between items-center text-[10px] text-slate-500 font-bold uppercase">
+                    <div id="filter-summary">Vista privada segura</div>
+                    <div id="last-update-text">Pendiente sincronización...</div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // CONFIGURACIÓN DE SEGURIDAD
+        const AUTH_USER = "admin";
+        const AUTH_PASS = "ccf2024";
+
+        const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT6HlVjm_0wvm9VuK6hbP5alW6MGGQfqC6IGIr3ASwhZxTAGnWlyx1OPGM5HYtXaR0p1WUieXSQQ-au/pub?output=csv';
+        let allTasks = [];
+        let isFetching = false;
+        let currentTab = 'activas';
+        let searchTerm = '';
+
+        // Manejo de Autenticación
+        function checkAuth() {
+            if (sessionStorage.getItem('isAuthorized') === 'true') {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('dashboard-content').style.display = 'block';
+                fetchGoLiveCSV();
+            }
+        }
+
+        function handleLogin() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            const errorMsg = document.getElementById('login-error');
+
+            if (user === AUTH_USER && pass === AUTH_PASS) {
+                sessionStorage.setItem('isAuthorized', 'true');
+                errorMsg.classList.add('hidden');
+                document.getElementById('login-screen').classList.add('opacity-0');
+                setTimeout(() => {
+                    document.getElementById('login-screen').style.display = 'none';
+                    document.getElementById('dashboard-content').style.display = 'block';
+                    fetchGoLiveCSV();
+                }, 300);
+            } else {
+                errorMsg.classList.remove('hidden');
+                errorMsg.classList.add('animate-bounce');
+            }
+        }
+
+        function handleLogout() {
+            sessionStorage.removeItem('isAuthorized');
+            window.location.reload();
+        }
+
+        // Permitir Login con la tecla Enter
+        document.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter' && document.getElementById('login-screen').style.display !== 'none') {
+                handleLogin();
+            }
+        });
+
+        // Dashboard Logic (Solo se ejecuta si hay sesión)
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('real-time-clock').textContent = now.toLocaleTimeString('es-ES', { hour12: false });
+            document.getElementById('date-text').textContent = now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        async function fetchGoLiveCSV() {
+            if (isFetching || sessionStorage.getItem('isAuthorized') !== 'true') return;
+            const btn = document.getElementById('update-btn');
+            const icon = document.getElementById('update-icon');
+            try {
+                isFetching = true;
+                icon.classList.add('spinning');
+                const response = await fetch(`${CSV_URL}&t=${Date.now()}`);
+                const data = await response.text();
+                processCSV(data);
+                renderDashboard();
+                document.getElementById('last-update-text').textContent = `Sincronizado: ${new Date().toLocaleTimeString()}`;
+            } catch (e) { console.error('Error:', e); } 
+            finally { 
+                setTimeout(() => { isFetching = false; icon.classList.remove('spinning'); }, 800); 
+            }
+        }
+
+        function processCSV(csv) {
+            const lines = csv.split('\n');
+            if (lines.length < 1) return;
+            const rawHeaders = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+            allTasks = lines.slice(1).filter(l => l.trim()).map(line => {
+                const values = parseCSVLine(line);
+                const obj = {};
+                rawHeaders.forEach((h, i) => { obj[h] = values[i]?.trim().replace(/"/g, '') || ''; });
+                return obj;
+            });
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '', inQuotes = false;
+            for (let char of line) {
+                if (char === '"') inQuotes = !inQuotes;
+                else if (char === ',' && !inQuotes) { result.push(current); current = ''; }
+                else current += char;
+            }
+            result.push(current);
+            return result;
+        }
+
+        function findValue(task, keys) {
+            const taskKeys = Object.keys(task);
+            for (let key of keys) {
+                const found = taskKeys.find(tk => tk.toLowerCase().trim() === key.toLowerCase().trim());
+                if (found) return task[found];
+            }
+            return '';
+        }
+
+        function getStatusStyle(status, isCompletada) {
+            const s = status.toLowerCase().trim();
+            if (isCompletada || s === 'completada') return 'bg-emerald-600 text-white shadow-emerald-900/40 border border-emerald-400/30';
+            if (s === 'en progreso') return 'bg-blue-600 text-white shadow-blue-900/40 border border-blue-400/30';
+            if (s === 'bloqueada') return 'bg-red-600 text-white border border-red-400/30';
+            if (s === 'no iniciada') return 'bg-slate-700 text-slate-200 border border-slate-500/30';
+            return 'bg-slate-800 text-slate-400';
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('tab-activas').className = tab === 'activas' ? "px-5 py-2 text-[10px] font-black uppercase tracking-widest transition-all rounded-lg tab-active" : "px-5 py-2 text-[10px] font-black uppercase tracking-widest transition-all rounded-lg text-slate-500 hover:text-slate-300";
+            document.getElementById('tab-finalizadas').className = tab === 'finalizadas' ? "px-5 py-2 text-[10px] font-black uppercase tracking-widest transition-all rounded-lg tab-active" : "px-5 py-2 text-[10px] font-black uppercase tracking-widest transition-all rounded-lg text-slate-500 hover:text-slate-300";
+            renderDashboard();
+        }
+
+        function filterLocalTasks() {
+            searchTerm = document.getElementById('task-search').value.toLowerCase();
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            const now = new Date();
+            const body = document.getElementById('active-tasks-body');
+            let listToRender = [], totalProgressSum = 0, countRed = 0, countAmber = 0;
+            let countActivasTotal = 0, countFinalizadasTotal = 0;
+            let criticalResources = new Set(), resourceCounts = {};
+
+            allTasks.forEach(task => {
+                const duracion = parseInt(findValue(task, ['Duración (min)', 'Duracion'])) || 0;
+                const estadoRaw = findValue(task, ['Estado de la tarea', 'Estado']).trim();
+                const avance = parseFloat(findValue(task, ['% Avance', 'Avance'])) || 0;
+                const fechaIni = findValue(task, ['Fecha inicio', 'fecha inicio']);
+                const horaIni = findValue(task, ['Hora inicio', 'hora inicio']);
+                const fechaFin = findValue(task, ['fecha fin', 'Fecha fin']);
+                const horaFin = findValue(task, ['Hora fin', 'hora fin']);
+                const recursos = findValue(task, ['Nombres de los recursos', 'Nombres de recursos', 'Recursos']) || 'Sin asignar';
+                const item = parseInt(findValue(task, ['Item', 'ID'])) || 0;
+                const nombreTarea = findValue(task, ['Nombre de tarea', 'Tarea']);
+                const pdr = findValue(task, ['PDR']);
+
+                if (!fechaIni || !horaIni || !fechaFin || !horaFin) return;
+                const startTime = new Date(`${fechaIni} ${horaIni}`);
+                const endTime = new Date(`${fechaFin} ${horaFin}`);
+                const isCompletada = (estadoRaw.toLowerCase() === 'completada' || avance >= 100);
+
+                if (isCompletada) countFinalizadasTotal++; else {
+                    countActivasTotal++;
+                    if (now > startTime || estadoRaw.toLowerCase() === 'en progreso') {
+                        recursos.split(',').forEach(r => { const n = r.trim(); if(n && n !== 'Sin asignar') resourceCounts[n] = (resourceCounts[n] || 0) + 1; });
+                    }
+                }
+
+                if (!(nombreTarea.toLowerCase().includes(searchTerm) || recursos.toLowerCase().includes(searchTerm))) return;
+
+                let deviationMin = 0, colorClass = 'bg-slate-800/40', urgency = 0;
+                if (isCompletada) {
+                    if (currentTab === 'finalizadas') listToRender.push({ item, nombreTarea, recursos, fechaIni, horaIni, fechaFin, horaFin, duracion, estado: 'Completada', avance: 100, deviationMin: 0, colorClass: 'bg-emerald-500/5 opacity-80 border-l-4 border-emerald-500', urgency: 0, isCompletada: true, pdr });
+                } else {
+                    if (currentTab === 'activas') {
+                        if (now > endTime) {
+                            colorClass = 'bg-red-500/10 border-l-4 border-red-600'; countRed++; urgency = 3;
+                            deviationMin = Math.round((now - endTime) / 60000) + Math.round(((100 - avance) / 100) * duracion);
+                            if (recursos !== 'Sin asignar') recursos.split(',').forEach(r => criticalResources.add(r.trim()));
+                        } else if (now > startTime) {
+                            const expectedPct = Math.min(((now - startTime) / (endTime - startTime)) * 100, 100);
+                            deviationMin = Math.max(0, Math.round(((expectedPct - avance) / 100) * duracion));
+                            if (deviationMin > 30) { colorClass = 'bg-red-500/10 border-l-4 border-red-600'; countRed++; urgency = 3; }
+                            else if (deviationMin > 10) { colorClass = 'bg-amber-500/10 border-l-4 border-amber-500'; countAmber++; urgency = 2; }
+                            else { colorClass = 'bg-emerald-500/10 border-l-4 border-emerald-500'; urgency = 1; }
+                        } else { colorClass = 'bg-slate-800/20 opacity-60'; urgency = 0; }
+                        if (estadoRaw.toLowerCase() === 'bloqueada') { colorClass = 'blocked-pattern'; urgency = 4; }
+                        listToRender.push({ item, nombreTarea, recursos, fechaIni, horaIni, fechaFin, horaFin, duracion, estado: estadoRaw, avance, deviationMin, colorClass, urgency, isCompletada: false, pdr });
+                    }
+                }
+                totalProgressSum += avance;
+            });
+
+            document.getElementById('badge-activas').textContent = countActivasTotal;
+            document.getElementById('badge-finalizadas').textContent = countFinalizadasTotal;
+            listToRender.sort((a, b) => a.item - b.item);
+
+            body.innerHTML = listToRender.map(t => {
+                const isOver = t.recursos.split(',').some(r => resourceCounts[r.trim()] > 1);
+                return `<tr class="${t.colorClass} border-b border-slate-800/50 transition-all hover:bg-slate-700/20 group">
+                    <td class="p-5 text-center font-mono font-bold text-slate-500 border-r border-slate-700/30 group-hover:text-blue-400">${t.item}</td>
+                    <td class="p-5"><div class="font-bold text-white text-sm mb-1 group-hover:translate-x-1 transition-transform">${t.nombreTarea}</div>
+                        <div class="flex items-center gap-3"><div class="text-[10px] text-slate-400 uppercase tracking-tight flex items-center gap-1"><i class="fas fa-user-circle text-slate-500"></i> ${t.recursos}${isOver && !t.isCompletada ? '<i class="fas fa-layer-group text-amber-500 ml-1"></i>' : ''}</div>
+                        ${t.pdr ? `<div class="text-[9px] bg-blue-500/10 text-blue-400 px-1.5 py-0.5 rounded font-bold">DEP: ${t.pdr}</div>` : ''}</div></td>
+                    <td class="p-5 font-mono text-xs leading-relaxed"><div class="text-slate-300">${t.fechaIni} <span class="text-slate-500 ml-1 font-semibold">${t.horaIni}</span></div>
+                        <div class="text-slate-400">${t.fechaFin} <span class="text-slate-500 ml-1 font-semibold">${t.horaFin}</span></div></td>
+                    <td class="p-5 text-center font-mono text-xs text-blue-300 border-l border-r border-slate-700/30">${t.duracion}<span class="text-[9px] text-slate-500 ml-0.5">m</span></td>
+                    <td class="p-5 text-center"><span class="inline-block px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider shadow-inner ${getStatusStyle(t.estado, t.isCompletada)}">${t.estado}</span></td>
+                    <td class="p-5"><div class="flex justify-between items-center mb-1.5"><span class="text-[10px] font-black ${t.isCompletada ? 'text-emerald-400' : 'text-blue-400'}">${t.avance}%</span>
+                        <span class="text-[10px] font-mono font-bold ${t.deviationMin > 10 ? 'text-red-400 animate-pulse' : 'text-slate-500'}">${t.deviationMin > 0 ? '+'+t.deviationMin+'m' : (t.isCompletada ? 'LOGRADO' : 'NOMINAL')}</span></div>
+                        <div class="w-full bg-slate-900/80 rounded-full h-2.5 overflow-hidden flex border border-white/5"><div class="bg-gradient-to-r from-blue-600 to-blue-400 h-full transition-all duration-1000 shadow-[0_0_10px_rgba(59,130,246,0.3)]" style="width: ${t.avance}%"></div>
+                        ${t.deviationMin > 0 ? `<div class="bg-red-500/40 h-full" style="width: ${Math.min(t.deviationMin, 100)}%"></div>` : ''}</div></td></tr>`;
+            }).join('') || `<tr><td colspan="6" class="p-24 text-center text-slate-500 italic">No hay registros para este criterio</td></tr>`;
+
+            const globalAvg = Math.round(totalProgressSum / (allTasks.length || 1));
+            document.getElementById('global-progress-text').textContent = `${globalAvg}%`;
+            document.getElementById('global-progress-circle').style.strokeDasharray = `${globalAvg}, 100`;
+            document.getElementById('count-alert').textContent = countAmber;
+            document.getElementById('count-critical').textContent = countRed;
+            const overRRHH = Object.keys(resourceCounts).filter(n => resourceCounts[n] > 1);
+            document.getElementById('resources-marquee').textContent = [...Array.from(criticalResources), ...overRRHH.map(n => `⚠️ ${n}`)].join(' • ') || 'Operación Nominal';
+            const isg = Math.round((globalAvg * 0.6) + ((listToRender.filter(t => t.urgency <= 1).length / (countActivasTotal || 1)) * 30) + (overRRHH.length === 0 ? 10 : 0));
+            document.getElementById('isg-value').textContent = `SALUD: ${isg}%`;
+            document.getElementById('isg-value').className = `text-[10px] mt-2 font-mono font-bold ${isg > 80 ? 'text-emerald-400' : (isg > 50 ? 'text-amber-400' : 'text-red-400')}`;
+
+            if (allTasks.length > 0) {
+                const lastTask = allTasks[allTasks.length - 1];
+                const finalEnd = new Date(`${findValue(lastTask, ['fecha fin', 'Fecha fin'])} ${findValue(lastTask, ['Hora fin', 'hora fin'])}`);
+                const diffMs = finalEnd - now;
+                if (diffMs > 0) {
+                    document.getElementById('remaining-time').textContent = `${Math.floor(diffMs / 3600000)}h ${Math.floor((diffMs % 3600000) / 60000)}m`;
+                    document.getElementById('projected-end-time').textContent = finalEnd.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                } else { document.getElementById('remaining-time').textContent = "0h 0m"; }
+            }
+        }
+
+        // Iniciar chequeo de sesión
+        checkAuth();
+        setInterval(fetchGoLiveCSV, 60000);
+    </script>
+</body>
+</html>
